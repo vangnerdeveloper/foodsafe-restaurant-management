@@ -1,0 +1,13 @@
+CREATE TABLE restaurants (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT NOT NULL, location TEXT NOT NULL, phone TEXT, email TEXT);
+CREATE TABLE customers (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, phone TEXT NOT NULL);
+CREATE TABLE suppliers (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT NOT NULL, contact_person TEXT, email TEXT, phone TEXT);
+CREATE TABLE ingredients (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), restaurant_id UUID REFERENCES restaurants(id), name TEXT NOT NULL, unit TEXT NOT NULL DEFAULT 'kg', quantity NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK(quantity >= 0), reorder_level NUMERIC(12,2) NOT NULL DEFAULT 5, supplier_id UUID REFERENCES suppliers(id), updated_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE menu_items (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), restaurant_id UUID REFERENCES restaurants(id), name TEXT NOT NULL, category TEXT NOT NULL, description TEXT, price NUMERIC(12,2) NOT NULL CHECK(price >= 0), available BOOLEAN NOT NULL DEFAULT true);
+CREATE TABLE menu_ingredients (menu_item_id UUID REFERENCES menu_items(id), ingredient_id UUID REFERENCES ingredients(id), quantity NUMERIC(12,3) NOT NULL CHECK(quantity > 0), PRIMARY KEY(menu_item_id,ingredient_id));
+CREATE TABLE orders (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), restaurant_id UUID REFERENCES restaurants(id), customer_id UUID REFERENCES customers(id), status TEXT NOT NULL DEFAULT 'placed', subtotal NUMERIC(12,2) NOT NULL DEFAULT 0, tax NUMERIC(12,2) NOT NULL DEFAULT 0, total NUMERIC(12,2) NOT NULL DEFAULT 0, created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE order_items (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), order_id UUID REFERENCES orders(id) ON DELETE CASCADE, menu_item_id UUID REFERENCES menu_items(id), item_name TEXT NOT NULL, quantity INTEGER NOT NULL CHECK(quantity > 0), unit_price NUMERIC(12,2) NOT NULL, line_total NUMERIC(12,2) NOT NULL);
+CREATE TABLE reviews (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), restaurant_id UUID REFERENCES restaurants(id), customer_id UUID REFERENCES customers(id), rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5), review_text TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE food_safety_resources (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), title TEXT NOT NULL, source_name TEXT NOT NULL, source_url TEXT NOT NULL, topic TEXT NOT NULL, summary TEXT NOT NULL, verified_on DATE DEFAULT CURRENT_DATE);
+CREATE INDEX idx_orders_restaurant_created ON orders(restaurant_id,created_at);
+CREATE INDEX idx_reviews_restaurant_created ON reviews(restaurant_id,created_at);
+CREATE INDEX idx_ingredients_restaurant ON ingredients(restaurant_id);
